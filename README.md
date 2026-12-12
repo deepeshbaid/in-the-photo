@@ -8,16 +8,18 @@
 
 ## Try it in one minute
 
-1. Start with Nani and the selected **Family photo**. The stage path has three steps. Nani's sample preference is zero.
-2. Select **Move photo to Garden**. She can reach four of four stops. Select **Access report**. Two people gained a photo route. The plan went from 9 to 11 confirmed guest–stop pairs out of 12.
+1. Read **Can Nani join the family photo?** on the opening screen. Nani needs a step-free path and the stage has three steps.
+2. Select **Move photo to Garden**. She can reach four of four stops. Choose **Check Maya’s route** and then **See all guest routes**. Two people gained a photo route. The plan went from 9 to 11 confirmed guest–stop pairs out of 12.
 3. Find Maya's unresolved restroom route. Her example requires 100 cm. One approach has 90 cm of clearance and the other has a loose surface. Moving the picture didn't change either.
 4. Under **What if a path closes?**, try the entrance closure and undo it. Each result in the report opens the corresponding guest and stop.
+
+For more detail, open **How it works** (Guide on mobile). Use **Replay example** to start again.
 
 [See the revised map](./docs/screens/after.png) · [Phone layout](./docs/screens/mobile.png) · [Report](./docs/screens/report.png)
 
 ## Plan another event
 
-Open **Edit venue → Start blank venue**. Position places on the grid or use coordinates. Add two-way connections in Paths and set distances, clear widths, steps and surfaces from your own observations. Choose eligible locations for each moment. Enter each guest’s preferences under an alias. Save and use the guest selector to review the results.
+Select **Plan my event** on the opening screen. The five steps cover Event, Places, Paths, Moments and Guests. Finish with **Show my routes**. Reopen **Edit venue** whenever measurements change. See the [setup example](./docs/screens/setup.png). Position places on the grid or use coordinates. Add two-way connections in Paths and set distances, clear widths, steps and surfaces from your own observations. Choose eligible locations for each moment. Enter each guest’s preferences under an alias. Save and use the guest selector to review the results.
 
 A missing width is 0. Use **Unchecked** whenever a segment still needs verification. Only paths between the same two places connect. Crossing lines alone don't create a junction. Use a separate place at a junction.
 

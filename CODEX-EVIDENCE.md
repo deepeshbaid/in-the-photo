@@ -56,8 +56,16 @@ These are summaries of the requests and decisions, not a chat transcript.
 - **Make the engineering inspectable.** A judge can close a path, change a threshold, move a destination or build a venue from scratch. Status changes are reversible.
 - **Ship quickly.** The live version covers the full workflow. Version control records implementation order. No dates were backfilled.
 
+## First-visit review
+
+The project owner opened the original version and could not tell what to do. The old phone layout placed the move button below the first screen and hid a blank plan inside the editor. In [7bd982e](https://github.com/deepeshbaid/in-the-photo/commit/7bd982e) Codex added a visible purpose statement, a three-step wedding example, guest requirements alongside the map and a separate five-step setup for another event.
+
+[Phone opening screen](./docs/screens/mobile.png) · [Maya's remaining barrier](./docs/screens/maya.png) · [New event setup](./docs/screens/setup.png) · [Browser checks](./tests/guide.spec.ts)
+
+The first new test failed against the old build. Further testing showed that Undo restored the plan without the original guest and stop. History now restores the selection as well. The tests check the first action at 360 and 1366 pixels, the sequence through the report and back, custom setup, keyboard dismissal and the phone layout. These are automated checks of behaviour. They do not establish comprehension by independent users.
+
 ## Verification boundary
 
-Local Windows runs passed eight Node tests and eight Playwright cases. GitHub Actions repeated the checks on Linux. The generated graphs exercise 32,000 ordered-pair costs. The accessibility automation covers the initial, revised and report views. None of these counts measures real-world impact.
+The initial release passed eight Node tests and eight Playwright cases locally and on GitHub Actions. The onboarding revision added five browser cases. All 21 checks passed locally. See the [latest workflow runs](https://github.com/deepeshbaid/in-the-photo/actions/workflows/check-and-publish.yml) for Linux results. The generated graphs exercise 32,000 ordered-pair costs. The accessibility automation covers the initial, revised and report views. None of these counts measures real-world impact.
 
 No interviews, physical venue assessment, external reviews or real guest data were used. This release demonstrates a planning method. Field evaluation is necessary before relying on it for an actual event.
