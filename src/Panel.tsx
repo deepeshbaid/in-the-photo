@@ -143,7 +143,7 @@ export function Panel({
             className="guest"
             onClick={() => show(!menu)}
             aria-expanded={menu}
-            aria-label={"Switch guest, " + g.name + " " + g.aid}
+            title="Switch guest"
           >
             <Portrait id={who} />
             <span>
