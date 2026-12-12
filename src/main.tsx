@@ -14,15 +14,18 @@ import {
   Printer,
   Link2,
   PenLine,
+  Plus,
   ArrowUpRight,
   ArrowLeft,
 } from "lucide-react";
-import { example, encode, decode, parsePlan } from "./plan";
+import { Help, exampleState } from "./Guide";
+import { example, blank, encode, decode, parsePlan } from "./plan";
 import { matrix, count, issues, inspect, type Plan } from "./engine";
 import { VenueMap } from "./Map";
 import { Panel, labels } from "./Panel";
 import { Editor } from "./Editor";
 import "./style.css";
+import "./onboarding.css";
 import { Comparison } from "./Comparison";
 import { Outages } from "./Outages";
 if (import.meta.env.PROD && "serviceWorker" in navigator)
@@ -31,6 +34,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
     .catch(() => console.warn("Offline cache unavailable"));
 type Modal =
   | "Edit venue"
+  | "Plan my event"
   | "How it works"
   | "Share & export"
   | "Route details"
@@ -95,8 +99,9 @@ function Export({
   return (
     <div className="stack">
       <p>
-        Links and files contain the whole plan. Use aliases and share only with
-        people you trust. Changes made later won’t update a copy.
+        Download a JSON file to keep editing later. Unsaved edits disappear on
+        refresh. Links and files contain the whole plan. Use aliases and share
+        only with people you trust. Changes made later won’t update a copy.
       </p>
       <button className="primary" onClick={copy}>
         <Link2 />
@@ -159,9 +164,9 @@ if (location.hash.startsWith("#plan=")) {
   }
 }
 function App() {
-  const [plans, setPlans] = useState<Plan[]>([initial]),
+  const [plans, setPlans] = useState([{ plan: initial, who: 0, stop: 0 }]),
     [pos, jump] = useState(0);
-  const p = plans[pos];
+  const p = plans[pos].plan;
   const [guest, choose] = useState(0),
     [moment, select] = useState(
       Math.max(
@@ -183,7 +188,11 @@ function App() {
   const total = table.reduce((n, row) => n + count(p, row), 0);
   const close = () => open(null);
   function change(q: Plan, msg = "Plan saved") {
-    const next = [...plans.slice(0, pos + 1), q].slice(-41);
+    const next = [
+      ...plans.slice(0, pos),
+      { plan: p, who, stop },
+      { plan: q, who: 0, stop: 0 },
+    ].slice(-41);
     setPlans(next);
     jump(next.length - 1);
     close();
@@ -191,14 +200,48 @@ function App() {
     if (location.hash)
       history.replaceState(null, "", location.pathname + location.search);
   }
-  const back = () => {
-    jump(Math.max(0, pos - 1));
-    say("Change undone");
-  };
+  function restore(target: number) {
+    const snapshot = plans[target];
+    setPlans(
+      plans.map((entry, i) => (i === pos ? { plan: p, who, stop } : entry)),
+    );
+    jump(target);
+    choose(snapshot.who);
+    select(snapshot.stop);
+    say(target < pos ? "Change undone" : "Change restored");
+  }
   function edit(i = 0, e?: number) {
     go(i);
     pick(e);
     open("Edit venue");
+  }
+  function start() {
+    open("Plan my event");
+  }
+  function visit(i: number, j: number) {
+    choose(i);
+    select(j);
+    view(false);
+    if (window.innerWidth <= 950)
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>(".detail")
+          ?.scrollIntoView({ block: "nearest" }),
+      );
+  }
+  function begin(q: Plan, msg: string) {
+    const row = matrix(q)[0],
+      index = q.moments.findIndex((m) => row[m.at].status !== "open");
+    change(q, msg);
+    visit(0, exampleState(q) ? 1 : Math.max(index, 0));
+    scrollTo(0, 0);
+  }
+  function replay() {
+    begin(example, "Example restarted");
+  }
+  function seeReport() {
+    view(true);
+    scrollTo(0, 0);
   }
   function print() {
     view(true);
@@ -217,7 +260,7 @@ function App() {
     const event = () => {
       if (location.hash.startsWith("#plan=")) {
         try {
-          change(decode(location.hash.slice(6)), "Shared plan opened");
+          begin(decode(location.hash.slice(6)), "Shared plan opened");
         } catch {
           say("Invalid link. Kept current plan.");
         }
@@ -239,7 +282,7 @@ function App() {
               <Map />
               Planner
             </button>
-            <button aria-pressed={report} onClick={() => view(true)}>
+            <button aria-pressed={report} onClick={seeReport}>
               <ChartNoAxesColumn />
               Access report
             </button>
@@ -248,10 +291,11 @@ function App() {
             <button
               className="guide"
               onClick={() => open("How it works")}
-              aria-label="How it works"
+              aria-label="How it works · Guide"
             >
               <CircleHelp />
               <span>How it works</span>
+              <span className="shorthelp">Guide</span>
             </button>
             <button className="primary" onClick={() => open("Share & export")}>
               <Share2 />
@@ -261,31 +305,46 @@ function App() {
         </div>
       </header>
       <main className="wrap">
+        {report && <h1 className="srtitle">Access report</h1>}
+        {!report && (
+          <div className="intro">
+            <div>
+              <div className="eyebrow">Event accessibility planner</div>
+              <h1>Plan an event everyone can join</h1>
+              <p>
+                Check which places each guest can reach. Spot barriers and move
+                activities to a better location.
+              </p>
+            </div>
+            <button className="secondary" onClick={start}>
+              <Plus />
+              Plan my event
+            </button>
+          </div>
+        )}
         <div className="heading">
           <div>
-            <div className="eyebrow">
-              {p === example
-                ? "Sample wedding"
-                : p.garden
-                  ? "Garden wedding"
-                  : "Custom event"}
+            <div className="venueheading">
+              {exampleState(p) && (
+                <span className="type">Fictional example</span>
+              )}
+              <h2>
+                {p.title}
+                <button
+                  className="icon"
+                  onClick={() => edit()}
+                  aria-label="Edit event"
+                >
+                  <PenLine size={17} />
+                </button>
+              </h2>
             </div>
-            <h1>
-              {p.title}
-              <button
-                className="icon"
-                onClick={() => edit()}
-                aria-label="Edit event"
-              >
-                <PenLine size={17} />
-              </button>
-            </h1>
           </div>
           <div className="history">
             <button
               className="icon"
               disabled={!pos}
-              onClick={back}
+              onClick={() => restore(pos - 1)}
               aria-label="Undo"
               title="Undo"
             >
@@ -295,48 +354,71 @@ function App() {
               className="icon"
               disabled={pos === plans.length - 1}
               onClick={() => {
-                jump(pos + 1);
-                say("Change restored");
+                restore(pos + 1);
               }}
               aria-label="Redo"
               title="Redo"
             >
               <Redo2 />
             </button>
-            <button onClick={() => open("Reset sample")}>
+            <button
+              aria-label={exampleState(p) ? "Reset to sample" : "Load sample"}
+              title="Reset to sample"
+              onClick={() => open("Reset sample")}
+            >
               <RotateCcw />
-              Reset
+              {exampleState(p) ? "Reset" : "Load sample"}
             </button>
           </div>
         </div>
         <div className="layout" hidden={report}>
-          <VenueMap
-            key={pos + "-" + who}
-            {...{ p, who, stop, route, select }}
-            edit={() => edit()}
-            pathEdit={(i) => edit(2, i)}
-          />
           <Panel
-            {...{ p, who, stop, table, select }}
+            {...{ p, who, stop, table }}
+            select={(j) => visit(who, j)}
             choose={(i) => {
-              choose(i);
               const n = p.moments.findIndex(
                 (m) => table[i][m.at].status !== "open",
               );
-              select(n < 0 ? 0 : n);
+              visit(i, n < 0 ? 0 : n);
             }}
             edit={() => edit(4)}
             change={(q) =>
               change(
                 q,
-                "Moved to " +
-                  q.places[q.moments[stop].at].name +
-                  " · Routes recalculated",
+                exampleState(q) === "revised"
+                  ? ""
+                  : "Moved to " +
+                      q.places[q.moments[stop].at].name +
+                      " · Routes recalculated",
               )
             }
-            undo={pos ? back : undefined}
+            visit={visit}
+            report={seeReport}
+            replay={replay}
             inspect={() => open("Route details")}
           />
+          <div className="mapcolumn">
+            <VenueMap
+              key={pos + "-" + who + "-" + stop}
+              {...{ p, who, stop, route }}
+              select={(j) => visit(who, j)}
+              edit={() => edit()}
+              pathEdit={(i) => edit(2, i)}
+            />
+            <div className="requirements">
+              <h3>{g.name}’s route preferences</h3>
+              <p>
+                At least <b>{g.width} cm</b> wide ·{" "}
+                {g.steps === 0
+                  ? "Step-free"
+                  : "Up to " + g.steps + " steps per path"}{" "}
+                · {g.firm ? "Firm ground only" : "Loose ground is OK"}
+              </p>
+              <button className="textlink" onClick={() => edit(4)}>
+                Change preferences <PenLine />
+              </button>
+            </div>
+          </div>
         </div>
         <section className="report" hidden={!report}>
           <div className="flex between">
@@ -350,14 +432,29 @@ function App() {
             <b>
               {total} of {p.guests.length * p.moments.length}
             </b>{" "}
-            guest routes meet the entered preferences. Distances start at{" "}
-            {p.places[0].name}.{" "}
+            routes match the guests’ preferences. We check each guest at each
+            stop, starting at {p.places[0].name}.{" "}
             <span className="screenonly">
               Select a result to see it on the map.
             </span>
           </p>
           {report && (
-            <Comparison p={p} previous={plans[pos - 1]} table={table} />
+            <Comparison p={p} previous={plans[pos - 1]?.plan} table={table} />
+          )}
+          {report && exampleState(p) === "revised" && (
+            <div className="endguide screenonly">
+              <div>
+                <b>What would you change at your event?</b>
+                <p>
+                  Start a plan with your own layout, activities and guest
+                  preferences.
+                </p>
+              </div>
+              <button className="secondary" onClick={start}>
+                <Plus />
+                Plan my event
+              </button>
+            </div>
           )}
           {report && (
             <Outages
@@ -413,7 +510,13 @@ function App() {
               })}
             </article>
           ))}
-          <button className="secondary" onClick={() => view(false)}>
+          <button
+            className="secondary"
+            onClick={() => {
+              view(false);
+              scrollTo(0, 0);
+            }}
+          >
             <ArrowLeft />
             Back to planner
           </button>
@@ -431,6 +534,17 @@ function App() {
       </div>
       {modal && (
         <Dialog name={modal} close={close}>
+          {modal === "Plan my event" && (
+            <Editor
+              p={blank}
+              tab={0}
+              guided
+              save={(q) =>
+                begin(q, "Your plan is ready · Download a copy to keep it")
+              }
+              close={close}
+            />
+          )}
           {modal === "Edit venue" && (
             <Editor
               p={p}
@@ -441,11 +555,7 @@ function App() {
             />
           )}
           {modal === "Share & export" && (
-            <Export
-              p={p}
-              save={(q) => change(q, "Plan loaded")}
-              print={print}
-            />
+            <Export p={p} save={(q) => begin(q, "Plan loaded")} print={print} />
           )}
           {modal === "Reset sample" && (
             <div className="stack">
@@ -468,11 +578,20 @@ function App() {
           {modal === "Route details" && (
             <div className="stack">
               <p>
+                Select a path below to review or edit its measurements. Each
+                path must be at least {g.width} cm wide, have at most {g.steps}{" "}
+                steps and{" "}
+                {g.firm ? "have a firm surface" : "have a known surface"}.
+              </p>
+              <p>
                 {g.name} · {m.name} at {p.places[m.at].name} ·{" "}
                 {labels[route.status]}
               </p>
               {route.status !== "open" && (
-                <b>This is a diagnostic path. It has no confirmed route.</b>
+                <b>
+                  This route shows where access breaks down. Check it before
+                  using it.
+                </b>
               )}
               {route.edges.map((i, k) => {
                 const e = p.paths[i];
@@ -500,41 +619,7 @@ function App() {
               </button>
             </div>
           )}
-          {modal === "How it works" && (
-            <div className="stack">
-              <div className="tile">
-                <h3>Can Nani join the family photo?</h3>
-                <p>
-                  In the fictional wedding, three steps block the photo stage.
-                  Select Nani, open Family photo, then move it to the Garden.
-                  Check the Access report to see who else benefits.
-                </p>
-              </div>
-              <h3>Read a route</h3>
-              <p>
-                Each stop starts at the entrance. Green means a known route
-                meets the guest’s width, steps and surface preferences. Amber
-                needs a check. Red marks a barrier or a missing connection. A
-                blocked line only shows where the problem lies.
-              </p>
-              <h3>Try a different plan</h3>
-              <p>
-                Select a line to edit its measurements, or open Edit venue for
-                keyboard access to every path. Choose eligible alternatives in
-                Moments. Suggestions prioritise more confirmed guests, then the
-                shortest worst-case journey, without worsening any guest’s route
-                status.
-              </p>
-              <p>
-                We don’t check gradients, facilities, hazards or total fatigue.
-                Verify on site. Changes stay in memory. Download your plan
-                before leaving.
-              </p>
-              <button className="primary" onClick={close}>
-                Got it
-              </button>
-            </div>
-          )}
+          {modal === "How it works" && <Help close={close} start={start} />}
         </Dialog>
       )}
     </>

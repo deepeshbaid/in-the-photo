@@ -6,14 +6,16 @@ const tabs = ["Event", "Places", "Paths", "Moments", "Guests"];
 type Props = {
   p: Plan;
   tab: number;
+  guided?: boolean;
   edge?: number;
   save: (p: Plan) => void;
   close: () => void;
 };
-export function Editor({ p, tab, edge, save, close }: Props) {
+export function Editor({ p, tab, edge, save, close, guided = false }: Props) {
   const [draft, set] = useState(() => structuredClone(p)),
     [page, go] = useState(tab),
     [error, fail] = useState("");
+  const last = page === tabs.length - 1;
   const [pin, pick] = useState(1);
   const { paths, places, guests, moments } = draft;
   function update() {
@@ -122,6 +124,10 @@ export function Editor({ p, tab, edge, save, close }: Props) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        if (guided && !last) {
+          go(page + 1);
+          return;
+        }
         try {
           save(parsePlan(JSON.stringify(draft)));
         } catch {
@@ -131,6 +137,20 @@ export function Editor({ p, tab, edge, save, close }: Props) {
         }
       }}
     >
+      {guided && (
+        <p className="progress" aria-live="polite">
+          Step {page + 1} of {tabs.length} ·{" "}
+          {
+            [
+              "Name your event",
+              "Mark the places people will visit",
+              "Connect the places",
+              "Assign each activity to a place",
+              "Set guest preferences",
+            ][page]
+          }
+        </p>
+      )}
       <div className="tabs">
         {tabs.map((s, i) => (
           <button
@@ -151,26 +171,41 @@ export function Editor({ p, tab, edge, save, close }: Props) {
               Use a fictional name and guest aliases. Your plan stays in this
               tab until you download or share it.
             </p>
-            <div className="tile">
-              <b>Design your own venue</b>
-              <p>
-                Begin with an entrance and a hall. Position places, connect
-                paths, then assign moments and guest preferences. Saving
-                replaces your current plan. You can undo it.
-              </p>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => {
-                  set(structuredClone(blank));
-                  pick(1);
-                  go(1);
-                }}
-              >
-                <MapPin />
-                Start blank venue
-              </button>
-            </div>
+            {guided ? (
+              <div className="tile">
+                <b>Start with a simple layout</b>
+                <p>
+                  We’ve added an entrance, a hall and one guest to get you
+                  started. You can rename them, add more places and change the
+                  measurements. Unknown measurements will stay flagged.
+                </p>
+                <p>
+                  Cancel to keep your current plan. You can also undo after
+                  finishing.
+                </p>
+              </div>
+            ) : (
+              <div className="tile">
+                <b>Design your own venue</b>
+                <p>
+                  Begin with an entrance and a hall. Position places, connect
+                  paths, then assign moments and guest preferences. Saving
+                  replaces your current plan. You can undo it.
+                </p>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    set(structuredClone(blank));
+                    pick(1);
+                    go(1);
+                  }}
+                >
+                  <MapPin />
+                  Start blank venue
+                </button>
+              </div>
+            )}
           </>
         )}
         {page === 1 && (
@@ -200,6 +235,25 @@ export function Editor({ p, tab, edge, save, close }: Props) {
                   it. Place 1 is always the entrance. Crossing lines connect
                   only at shared places.
                 </p>
+                {places.length < 18 &&
+                  add("Add place", () => {
+                    pick(places.length);
+                    const free = Array.from({ length: 20 }, (_, index) => ({
+                      x: 100 + (index % 5) * 157,
+                      y: 105 + Math.floor(index / 5) * 126,
+                    })).find((pt) =>
+                      places.every(
+                        (q) =>
+                          Math.abs(q.x - pt.x) > 77 ||
+                          Math.abs(q.y - pt.y) > 60,
+                      ),
+                    )!;
+                    places.push({
+                      name: "Place " + (places.length + 1),
+                      ...free,
+                    });
+                  })}
+
                 <svg
                   className="gridmap"
                   viewBox="0 0 840 590"
@@ -281,24 +335,6 @@ export function Editor({ p, tab, edge, save, close }: Props) {
                   {num("Y", places[pin].y, (v) => (places[pin].y = v), 60, 527)}
                 </div>
                 <div className="flex">
-                  {places.length < 18 &&
-                    add("Add place", () => {
-                      pick(places.length);
-                      const free = Array.from({ length: 20 }, (_, index) => ({
-                        x: 100 + (index % 5) * 157,
-                        y: 105 + Math.floor(index / 5) * 126,
-                      })).find((pt) =>
-                        places.every(
-                          (q) =>
-                            Math.abs(q.x - pt.x) > 77 ||
-                            Math.abs(q.y - pt.y) > 60,
-                        ),
-                      )!;
-                      places.push({
-                        name: "Place " + (places.length + 1),
-                        ...free,
-                      });
-                    })}
                   {pin > 0 && places.length > 2 && (
                     <button
                       type="button"
@@ -337,9 +373,27 @@ export function Editor({ p, tab, edge, save, close }: Props) {
         {page === 2 && (
           <>
             <p>
-              Two-way paths. Enter clear width in centimetres, or 0 if unknown.
-              Mark the surface unchecked if any part still needs a visit.
+              Connect two places with a path people can travel in both
+              directions. Enter the length, narrowest clear width and number of
+              steps. Use 0 for an unknown width. Choose Unchecked if any detail
+              still needs a visit.
             </p>
+            {paths.length < 54 &&
+              paths.length < (places.length * (places.length - 1)) / 2 &&
+              add("Add path", () => {
+                for (let b = places.length - 1; b > 0; b--)
+                  for (let a = 0; a < b; a++) {
+                    if (
+                      paths.some(
+                        (p) =>
+                          (p.a === a && p.b === b) || (p.a === b && p.b === a),
+                      )
+                    )
+                      continue;
+                    paths.unshift(path(a, b, 10, 0, 0, "unknown"));
+                    return;
+                  }
+              })}
             {paths
               .map((_, i) => i)
               .sort((a, b) => Number(b === edge) - Number(a === edge))
@@ -378,18 +432,23 @@ export function Editor({ p, tab, edge, save, close }: Props) {
                   </div>
                 );
               })}
-            {paths.length < 54 &&
-              add("Add path", () =>
-                paths.push(path(0, places.length - 1, 10, 0, 0, "unknown")),
-              )}
           </>
         )}
         {page === 3 && (
           <>
             <p>
-              Choose the current place and any acceptable alternatives for each
-              moment. Suggestions use only places you allow.
+              A moment is a stop on the schedule, like dinner. Pick its
+              location, then tick other places that would also work. Only those
+              alternatives can be suggested.
             </p>
+            {moments.length < 12 &&
+              add("Add moment", () =>
+                moments.unshift({
+                  name: "New moment",
+                  at: 1,
+                  alternatives: [1],
+                }),
+              )}
             {moments.map((m, i) => (
               <div className="tile" key={i}>
                 <div className="rowfields">
@@ -429,18 +488,22 @@ export function Editor({ p, tab, edge, save, close }: Props) {
                 </div>
               </div>
             ))}
-            {moments.length < 12 &&
-              add("Add moment", () =>
-                moments.push({ name: "New moment", at: 1, alternatives: [1] }),
-              )}
           </>
         )}
         {page === 4 && (
           <>
             <p>
-              Use aliases only. These are personal preferences for this example,
-              not accessibility standards.
+              Ask each guest how much space they need, how many steps they can
+              manage on a path and whether they need a firm surface. Replace the
+              sample values and use aliases for privacy.
             </p>
+            {guests.length < 8 &&
+              add("Add guest", () =>
+                guests.unshift({
+                  ...blank.guests[0],
+                  name: "Guest " + (guests.length + 1),
+                }),
+              )}
             {guests.map((g, i) => (
               <div className="tile" key={i}>
                 <div className="rowfields">
@@ -474,13 +537,6 @@ export function Editor({ p, tab, edge, save, close }: Props) {
                 </div>
               </div>
             ))}
-            {guests.length < 8 &&
-              add("Add guest", () =>
-                guests.push({
-                  ...blank.guests[0],
-                  name: "Guest " + (guests.length + 1),
-                }),
-              )}
           </>
         )}
       </div>
@@ -489,7 +545,22 @@ export function Editor({ p, tab, edge, save, close }: Props) {
         <button type="button" className="secondary" onClick={close}>
           Cancel
         </button>
-        <button className="primary">Save plan</button>
+        {guided && page > 0 && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => go(page - 1)}
+          >
+            Back
+          </button>
+        )}
+        <button className="primary">
+          {guided
+            ? last
+              ? "Show my routes"
+              : "Next · " + tabs[page + 1]
+            : "Save plan"}
+        </button>
       </div>
     </form>
   );

@@ -164,7 +164,7 @@ export function VenueMap({
                     strokeLinecap="round"
                   />
                 )}
-                {(chosen || status !== "open") && (
+                {chosen && (
                   <path
                     d={d}
                     fill="none"
@@ -191,7 +191,7 @@ export function VenueMap({
           })}
           {points.map(([a, b], i) => {
             const status = inspect(p.paths[i], p.guests[who]).status;
-            if (status === "open") return null;
+            if (status === "open" || !route.edges.includes(i)) return null;
             const Icon = status === "blocked" ? TriangleAlert : CircleHelp;
             return (
               <g
@@ -333,8 +333,7 @@ export function VenueMap({
           Unchecked
         </span>
         <small>
-          <MapPinned size={14} /> {p.garden ? "Garden venue" : "Custom venue"} ·
-          Not to scale
+          <MapPinned size={14} /> Select a path to edit it · Not to scale
         </small>
       </div>
     </section>
