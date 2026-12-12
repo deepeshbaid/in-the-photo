@@ -10,7 +10,6 @@ import {
   Flower2,
   Trees,
   Accessibility,
-  Footprints,
   PenLine,
   TriangleAlert,
   CircleHelp,
@@ -220,7 +219,7 @@ export function VenueMap({
             );
           })}
           {p.places.map(({ x, y, name }, i) => {
-            if (p.garden && i >= 6)
+            if (p.garden && i >= 6 && !p.moments.some((m) => m.at === i))
               return (
                 <circle
                   key={i}

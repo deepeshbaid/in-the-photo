@@ -34,6 +34,12 @@ for (const width of [390, 1366])
       await button(page, "Redo").click();
       await button(page, "Access report").click();
       await expect(page.locator(".report")).toContainText("11 of 12");
+      await expect(page.locator(".comparison")).toContainText(
+        "9 → 11 reachable routes",
+      );
+      await expect(page.locator(".comparison")).toContainText(
+        "Maya · Restroom visit",
+      );
       await expect(page.locator(".outages")).toContainText(
         "11 routes lose access",
       );
@@ -112,13 +118,11 @@ test("copy link opens a separate plan, export and invalid file rejection", async
   const first = page.waitForEvent("download");
   await page.getByText("Download plan (.json)").click();
   const download = await first;
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "bad.json",
-      mimeType: "application/json",
-      buffer: Buffer.from("{}"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from("{}"),
+  });
   await expect(page.getByText(/Cannot open/)).toBeVisible();
   await page.locator("input[type=file]").setInputFiles(await download.path());
   await expect(page.getByText("Plan loaded")).toBeVisible();

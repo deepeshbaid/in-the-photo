@@ -1,11 +1,18 @@
 // Generate a versioned cache manifest from actual production assets. No user data.
-import {readFileSync,writeFileSync,readdirSync} from 'node:fs'
-import {createHash} from 'node:crypto'
-const assets=['index.html','iris.svg',...readdirSync('dist/assets').map(file=>'assets/'+file)]
-const hash=createHash('sha256')
-for (const path of assets)hash.update(path).update(readFileSync('dist/'+path))
-const version=hash.digest('hex').slice(0,16)
-writeFileSync('dist/sw.js',`
+import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+const assets = [
+  "index.html",
+  "iris.svg",
+  ...readdirSync("dist/assets").map((file) => "assets/" + file),
+];
+const hash = createHash("sha256");
+for (const path of assets)
+  hash.update(path).update(readFileSync("dist/" + path));
+const version = hash.digest("hex").slice(0, 16);
+writeFileSync(
+  "dist/sw.js",
+  `
 const base=self.registration.scope
 const prefix='photo:'+base+':'
 const name=prefix+'${version}'
@@ -22,4 +29,5 @@ self.addEventListener('fetch',e=>{
  if(!files.includes(url.href))return
  e.respondWith(caches.open(name).then(async c=>(await c.match(url.href))||fetch(e.request)))
 })
-`)
+`,
+);

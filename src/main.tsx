@@ -14,11 +14,8 @@ import {
   Printer,
   Link2,
   PenLine,
-  Check,
   ArrowUpRight,
   ArrowLeft,
-  Camera,
-  Footprints,
 } from "lucide-react";
 import { example, encode, decode, parsePlan } from "./plan";
 import { matrix, count, issues, inspect, type Plan } from "./engine";
@@ -26,6 +23,7 @@ import { VenueMap } from "./Map";
 import { Panel, labels } from "./Panel";
 import { Editor } from "./Editor";
 import "./style.css";
+import { Comparison } from "./Comparison";
 import { Outages } from "./Outages";
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   navigator.serviceWorker
@@ -213,6 +211,9 @@ function App() {
     return () => clearTimeout(timer);
   }, [notice, pos]);
   useEffect(() => {
+    if (report) say("");
+  }, [report]);
+  useEffect(() => {
     const event = () => {
       if (location.hash.startsWith("#plan=")) {
         try {
@@ -350,8 +351,14 @@ function App() {
               {total} of {p.guests.length * p.moments.length}
             </b>{" "}
             guest routes meet the entered preferences. Distances start at{" "}
-            {p.places[0].name}. Select a result to see it on the map.
+            {p.places[0].name}.{" "}
+            <span className="screenonly">
+              Select a result to see it on the map.
+            </span>
           </p>
+          {report && (
+            <Comparison p={p} previous={plans[pos - 1]} table={table} />
+          )}
           {report && (
             <Outages
               key={pos}

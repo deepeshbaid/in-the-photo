@@ -260,7 +260,7 @@ export function Editor({ p, tab, edge, save, close }: Props) {
                   ))}
                 </svg>
                 <div className="numbers">
-                  {places.map((q, i) => (
+                  {places.map((_, i) => (
                     <button
                       type="button"
                       key={i}
@@ -284,10 +284,19 @@ export function Editor({ p, tab, edge, save, close }: Props) {
                   {places.length < 18 &&
                     add("Add place", () => {
                       pick(places.length);
+                      const free = Array.from({ length: 20 }, (_, index) => ({
+                        x: 100 + (index % 5) * 157,
+                        y: 105 + Math.floor(index / 5) * 126,
+                      })).find((pt) =>
+                        places.every(
+                          (q) =>
+                            Math.abs(q.x - pt.x) > 77 ||
+                            Math.abs(q.y - pt.y) > 60,
+                        ),
+                      )!;
                       places.push({
                         name: "Place " + (places.length + 1),
-                        x: 400,
-                        y: 120,
+                        ...free,
                       });
                     })}
                   {pin > 0 && places.length > 2 && (
@@ -332,7 +341,7 @@ export function Editor({ p, tab, edge, save, close }: Props) {
               Mark the surface unchecked if any part still needs a visit.
             </p>
             {paths
-              .map((s, i) => i)
+              .map((_, i) => i)
               .sort((a, b) => Number(b === edge) - Number(a === edge))
               .map((i) => {
                 const s = paths[i];

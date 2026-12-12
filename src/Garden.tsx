@@ -14,7 +14,7 @@ function Tree({ x, y, s, i }: { x: number; y: number; s: number; i: number }) {
       }
     >
       <circle r="31" fill={color} />
-      {scatter(i, 12).map(([u, v], j) => (
+      {scatter(i, 12).map(([u], j) => (
         <circle
           key={j}
           cx={Math.cos(j * 0.524) * 24}

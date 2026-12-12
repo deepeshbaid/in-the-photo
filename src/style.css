@@ -1123,3 +1123,25 @@ input[type="checkbox"] {
     display: none;
   }
 }
+.comparison {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--green);
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+.report .comparison p {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.comparison b {
+  color: var(--ink);
+}
+@media print {
+  .screenonly {
+    display: none;
+  }
+  .comparison {
+    break-inside: avoid;
+  }
+}
